@@ -1,11 +1,16 @@
 import { useState, useEffect } from 'react';
+import { Eye, Mail, Pencil, Plus, Search, Trash2, UserRound, UsersRound, X } from 'lucide-react';
 import { getUsuarios, getUsuario, createUsuario, updateUsuario, deleteUsuario } from '../../services/usuarioService';
+
+const formularioVazio = () => ({ nome: '', email: '', senha: '' });
 
 function Usuarios() {
     const [usuarios, setUsuarios] = useState([]);
-    const [form, setForm] = useState({ nome: '', email: '', senha: '' });
+    const [form, setForm] = useState(formularioVazio);
     const [modalAberto, setModalAberto] = useState(false);
     const [editandoId, setEditandoId] = useState(null);
+    const [visualizandoUsuario, setVisualizandoUsuario] = useState(null);
+    const [busca, setBusca] = useState('');
 
     const fetchUsuarios = async () => {
         try {
@@ -13,6 +18,7 @@ function Usuarios() {
             setUsuarios(response.data);
         } catch (err) {
             console.log(err);
+            alert(err.response?.data?.err || err.response?.data?.error || 'Não foi possível carregar os usuários.');
         }
     };
 
@@ -29,27 +35,28 @@ function Usuarios() {
         try {
             const response = await getUsuario(id);
             const usuario = response.data;
-            alert(`ID: ${usuario.id}\nNome: ${usuario.nome}\nEmail: ${usuario.email}`);
+            setVisualizandoUsuario(usuario);
         } catch (err) {
             console.log(err);
+            alert(err.response?.data?.err || err.response?.data?.error || 'Não foi possível consultar este usuário.');
         }
     };
 
     const abrirModalNovo = () => {
-        setForm({ nome: '', email: '', senha: '' });
+        setForm(formularioVazio());
         setEditandoId(null);
         setModalAberto(true);
     };
 
     const abrirModalEditar = (usuario) => {
-        setForm({ nome: usuario.nome, email: usuario.email, senha: '' });
+        setForm({ ...formularioVazio(), ...usuario, senha: '' });
         setEditandoId(usuario.id);
         setModalAberto(true);
     };
 
     const fecharModal = () => {
         setModalAberto(false);
-        setForm({ nome: '', email: '', senha: '' });
+        setForm(formularioVazio());
         setEditandoId(null);
     };
 
@@ -66,6 +73,7 @@ function Usuarios() {
             await fetchUsuarios();
         } catch (err) {
             console.log(err);
+            alert(err.response?.data?.err || err.response?.data?.error || 'Não foi possível salvar o usuário.');
         }
     };
 
@@ -75,19 +83,45 @@ function Usuarios() {
 
         try {
             await deleteUsuario(id);
-            await fetchUsuarios();
+            
+            // ATUALIZA A TELA NA HORA: Remove o usuário excluído do state local
+            setUsuarios((prevUsuarios) => prevUsuarios.filter((u) => String(u.id) !== String(id)));
+            
         } catch (err) {
-            console.log(err);
+            console.log("Erro ao excluir:", err);
+            alert(err.response?.data?.err || err.response?.data?.error || 'Erro ao tentar excluir o usuário.');
         }
     };
+
+    const usuariosFiltrados = usuarios.filter((usuario) =>
+        `${usuario.nome} ${usuario.email}`.toLowerCase().includes(busca.trim().toLowerCase())
+    );
 
     return (
         <div className="usuarios-page">
             <div className="usuarios-header">
-                <h1>Usuários</h1>
-                <button onClick={abrirModalNovo}>Novo Usuário</button>
+                <div>
+                    <span className="section-kicker">GERENCIAMENTO</span>
+                    <h1>Usuários</h1>
+                    <p>Cadastre e gerencie as contas de acesso ao sistema.</p>
+                </div>
+                <button className="users-primary-button" onClick={abrirModalNovo}><Plus size={18} /> Novo usuário</button>
             </div>
 
+            <div className="users-summary-card">
+                <span className="users-summary-icon"><UsersRound size={20} /></span>
+                <span><strong>{usuarios.length}</strong><small>{usuarios.length === 1 ? 'usuário cadastrado' : 'usuários cadastrados'}</small></span>
+            </div>
+
+            <div className="users-toolbar">
+                <label className="users-search">
+                    <Search size={18} />
+                    <input value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por nome ou e-mail" />
+                </label>
+                <span className="users-result-count">{usuariosFiltrados.length} {usuariosFiltrados.length === 1 ? 'resultado' : 'resultados'}</span>
+            </div>
+
+            <div className="users-table-card">
             <table className="usuarios-table">
                 <thead>
                     <tr>
@@ -98,69 +132,39 @@ function Usuarios() {
                     </tr>
                 </thead>
                 <tbody>
-                    {usuarios.map((usuario) => (
+                    {usuariosFiltrados.map((usuario) => (
                         <tr key={usuario.id}>
                             <td>{usuario.id}</td>
-                            <td>{usuario.nome}</td>
-                            <td>{usuario.email}</td>
+                            <td><div className="user-name-cell"><span className="user-avatar">{usuario.nome?.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('').toUpperCase() || <UserRound size={16} />}</span><strong>{usuario.nome}</strong></div></td>
+                            <td><span className="user-email-cell"><Mail size={15} />{usuario.email}</span></td>
                             <td>
-                                <button
-                                    onClick={() => handleVerPorId(usuario.id)}
-                                    style={{
-                                        padding: '6px 12px',
-                                        marginRight: '6px',
-                                        border: 'none',
-                                        borderRadius: '5px',
-                                        backgroundColor: '#3498db',
-                                        color: 'white',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    Ver
+                                <div className="user-actions">
+                                <button className="user-action-button user-action-view" onClick={() => handleVerPorId(usuario.id)} title="Ver usuário" aria-label={`Ver ${usuario.nome}`}>
+                                    <Eye size={16} /><span>Ver</span>
                                 </button>
-
-                                <button
-                                    onClick={() => abrirModalEditar(usuario)}
-                                    style={{
-                                        padding: '6px 12px',
-                                        marginRight: '6px',
-                                        border: 'none',
-                                        borderRadius: '5px',
-                                        backgroundColor: '#f39c12',
-                                        color: 'white',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    Editar
+                                <button className="user-action-button user-action-edit" onClick={() => abrirModalEditar(usuario)} title="Editar usuário" aria-label={`Editar ${usuario.nome}`}>
+                                    <Pencil size={15} /><span>Editar</span>
                                 </button>
-
-                                <button
-                                    onClick={() => handleExcluir(usuario.id)}
-                                    style={{
-                                        padding: '6px 12px',
-                                        border: 'none',
-                                        borderRadius: '5px',
-                                        backgroundColor: '#e74c3c',
-                                        color: 'white',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    Excluir
+                                <button className="user-action-button user-action-delete" onClick={() => handleExcluir(usuario.id)} title="Excluir usuário" aria-label={`Excluir ${usuario.nome}`}>
+                                    <Trash2 size={15} /><span>Excluir</span>
                                 </button>
+                                </div>
                             </td>
                         </tr>
                     ))}
+                    {usuariosFiltrados.length === 0 && <tr><td colSpan="4"><div className="users-empty"><span className="users-empty-icon"><UsersRound size={22} /></span><strong>{busca ? 'Nenhum usuário encontrado' : 'Ainda não há usuários'}</strong><small>{busca ? 'Tente buscar por outro nome ou e-mail.' : 'Cadastre o primeiro usuário para começar.'}</small></div></td></tr>}
                 </tbody>
             </table>
+            </div>
 
             {modalAberto && (
-                <div className="modal-overlay">
-                    <div className="modal-content">
-                        <h2>{editandoId ? 'Editar Usuário' : 'Cadastrar Usuário'}</h2>
+                <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharModal(); }}>
+                    <div className="modal-content users-modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+                        <div className="users-modal-heading"><span className="users-modal-icon"><UserRound size={20} /></span><button type="button" className="modal-close-button" onClick={fecharModal} aria-label="Fechar"><X size={19} /></button><span className="section-kicker">CONTA DE ACESSO</span><h2 id="user-modal-title">{editandoId ? 'Editar usuário' : 'Novo usuário'}</h2><p>Preencha os dados para {editandoId ? 'atualizar a conta' : 'criar uma nova conta'}.</p></div>
 
                         <form onSubmit={handleSalvar}>
-                            <label>
-                                Nome:
+                            <label className="form-field">
+                                <span>Nome</span>
                                 <input
                                     type="text"
                                     name="nome"
@@ -171,8 +175,8 @@ function Usuarios() {
                                 />
                             </label>
 
-                            <label>
-                                Email:
+                            <label className="form-field">
+                                <span>E-mail</span>
                                 <input
                                     type="email"
                                     name="email"
@@ -182,8 +186,8 @@ function Usuarios() {
                                 />
                             </label>
 
-                            <label>
-                                Senha:
+                            <label className="form-field">
+                                <span>Senha</span>
                                 <input
                                     type="password"
                                     name="senha"
@@ -194,14 +198,26 @@ function Usuarios() {
                                 />
                             </label>
 
-                            <div className="modal-actions">
-                                <button type="button" onClick={fecharModal}>Cancelar</button>
-                                <button type="submit">Salvar</button>
+                            <div className="modal-actions users-modal-actions">
+                                <button className="users-secondary-button" type="button" onClick={fecharModal}>Cancelar</button>
+                                <button className="users-primary-button" type="submit">Salvar usuário</button>
                             </div>
                         </form>
                     </div>
                 </div>
             )}
+
+            {visualizandoUsuario && <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setVisualizandoUsuario(null); }}>
+                <div className="modal-content user-details-modal" role="dialog" aria-modal="true" aria-labelledby="user-details-title">
+                    <button type="button" className="modal-close-button" onClick={() => setVisualizandoUsuario(null)} aria-label="Fechar"><X size={19} /></button>
+                    <span className="user-details-avatar">{visualizandoUsuario.nome?.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('').toUpperCase() || <UserRound size={24} />}</span>
+                    <span className="section-kicker">PERFIL DO USUÁRIO</span>
+                    <h2 id="user-details-title">{visualizandoUsuario.nome}</h2>
+                    <p className="user-details-email"><Mail size={16} />{visualizandoUsuario.email}</p>
+                    <div className="user-details-id"><span>ID da conta</span><strong>#{visualizandoUsuario.id}</strong></div>
+                    <button className="users-secondary-button user-details-close" type="button" onClick={() => setVisualizandoUsuario(null)}>Fechar</button>
+                </div>
+            </div>}
         </div>
     );
 }

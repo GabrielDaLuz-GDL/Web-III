@@ -7,9 +7,10 @@ router.post('/', usuarioController.criarUsuario);
 
 
 router.get('/', usuarioController.buscarUsuarios);
+router.get('/consultar-cnpj/:cnpj', usuarioController.consultarEmpresa);
 router.get('/:id', autenticar, usuarioController.buscarUsuarioPorId);
 router.put('/:id', autenticar, usuarioController.atualizarUsuario);
-router.delete('/:id', autenticar, autorizar('admin'), usuarioController.deletarUsuario);
+router.delete('/:id', autenticar, usuarioController.deletarUsuario);
 
 
 module.exports = router;

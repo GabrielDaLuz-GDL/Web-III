@@ -1,5 +1,4 @@
 const { DataTypes, Model } = require ('sequelize');
-const bcrypt = require('bcrypt');
 const { sequelize } = require('../instances/mysql');
 
 class Usuario extends Model {}
@@ -22,7 +21,12 @@ Usuario.init (
         },
         senha: {
             type: DataTypes.STRING,
-            allowNull: false,
+            allowNull: true,
+        },
+        googleId: {
+            type: DataTypes.STRING(255),
+            allowNull: true,
+            unique: true,
         },
         foto: {
             type: DataTypes.TEXT('long'),
@@ -35,7 +39,7 @@ Usuario.init (
         tableName: 'usuarios',
         timestamps: true,
         defaultScope: {
-            attributes: { exclude: ['senha']}
+            attributes: { exclude: ['senha', 'googleId']}
         },
         scopes: {
             comSenha: {

@@ -5,14 +5,19 @@ export const login = async (email, senha) => {
     return response.data;
 };
 
-export const salvarSessão = async (token, usuario) => {
+export const loginGoogle = async (credential) => {
+    const response = await api.post('/login/google', { credential });
+    return response.data;
+};
+
+export const salvarSessão = (token, usuario) => {
     localStorage.setItem('token', token);
     localStorage.setItem('usuario', JSON.stringify(usuario));
 };
 
 export const limparSessão = () => {
     localStorage.removeItem('token');
-    localStorage.remove('usuario');
+    localStorage.removeItem('usuario'); 
 }
 
 export const getUsuarios = async (search = '') => {
@@ -34,10 +39,15 @@ export const createUsuario = async (data) => {
 
 export const updateUsuario = async (id, data) => {
     const response = await api.put(`/usuarios/${id}`, data);
-    return response.data; // também faltava o return aqui
+    return response.data;
 };
 
 export const deleteUsuario = async (id) => {
     const response = await api.delete(`/usuarios/${id}`);
     return response.data;
+};
+
+export const consultarCnpj = async (cnpj) => {
+    const response = await api.get(`/usuarios/consultar-cnpj/${encodeURIComponent(cnpj)}`);
+    return response.data.data;
 };
